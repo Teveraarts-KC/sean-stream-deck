@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { CORNERS, fillDirection, MAX_BARS, MAX_VALUE, NAME_MAX, type Bar, type BarsState, type Corner, type Layout } from '../../shared/types';
 import { api } from '../api';
+import ColorPicker from '../components/ColorPicker';
 import UpdateButton from '../components/UpdateButton';
+import VersionCard from '../components/VersionCard';
 import { useBars } from '../useBars';
 
 /** New bars cycle through these. */
@@ -116,17 +118,14 @@ function BarCard({
   return (
     <li className={`card bar-card ${bar.visible ? '' : 'off'}`} style={{ '--bar': swatch } as React.CSSProperties}>
       <div className="bar-top">
-        <label className="swatch" title="Colour">
-          <span className="sr-only">Colour of {bar.name}</span>
-          <input
-            type="color"
-            value={swatch}
-            onChange={(e) => {
-              setColor(e.target.value);
-              sendColor(e.target.value);
-            }}
-          />
-        </label>
+        <ColorPicker
+          value={swatch}
+          label={`Colour of ${bar.name}`}
+          onChange={(c) => {
+            setColor(c);
+            sendColor(c);
+          }}
+        />
         <CommitInput
           inputRef={nameRef}
           className="name-input"
@@ -394,6 +393,7 @@ export default function ControllerPage() {
           </section>
           {state && <LayoutPanel state={state} onError={onError} />}
           <ObsPanel />
+          <VersionCard />
         </aside>
       </main>
     </div>

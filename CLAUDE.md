@@ -19,9 +19,14 @@ trimmed, don't couple the two. GitHub: `Teveraarts-KC/sean-stream-deck`.
 - Corner: one of the four. Stacking: **row** = bars side by side, filling vertically; **column** = bars under
   each other, filling horizontally.
 - Bars fill away from their corner's screen edge (bottom corners up, top corners down, left corners right,
-  right corners left). "Reverse fill" flips that. Names/labels sit on the screen-edge side too.
+  right corners left). "Reverse fill" flips that. Column mode: one line per bar, name · bar · current / max.
+  Row mode: name and value sit on the screen-edge side of the bar.
 - A changed value slides the fill, and that bar alone dips ~14px and comes back (no floating −N/+N: the owner
   asked for that explicitly).
+- Colours: own popover (`components/ColorPicker.tsx`) that opens on a hex field; the native picker defaults to
+  RGB and can't be told otherwise, so it's only behind "More colours…".
+- The header's Update button only appears when there is a new version; the Version card (app window only)
+  shows the version and has "Check for updates".
 - Per bar: show/hide, move up/down, remove (inline confirm). Lowering max pulls current down. Max 16 bars.
 
 ## Rules

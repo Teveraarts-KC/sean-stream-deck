@@ -27,18 +27,36 @@ function BarView({ bar, layout }: { bar: Bar; layout: Layout }) {
   const pct = `${percent(bar)}%`;
   const fill = vertical ? { height: pct } : { width: pct };
 
+  const name = <span className="sb-name">{bar.name}</span>;
+  const value = (
+    <span className="sb-val">
+      {bar.current}
+      <span className="sb-max"> / {bar.max}</span>
+    </span>
+  );
+  const track = (
+    <div className="sb-track">
+      <div className={`sb-fill to-${dir}`} style={fill} />
+    </div>
+  );
+
   return (
     <div ref={ref} className={`sb ${vertical ? 'sb-v' : 'sb-h'}`} style={{ '--bar': bar.color } as React.CSSProperties}>
-      <div className="sb-label">
-        <span className="sb-name">{bar.name}</span>
-        <span className="sb-val">
-          {bar.current}
-          <span className="sb-max"> / {bar.max}</span>
-        </span>
-      </div>
-      <div className="sb-track">
-        <div className={`sb-fill to-${dir}`} style={fill} />
-      </div>
+      {vertical ? (
+        <>
+          <div className="sb-label">
+            {name}
+            {value}
+          </div>
+          {track}
+        </>
+      ) : (
+        <>
+          {name}
+          {track}
+          {value}
+        </>
+      )}
     </div>
   );
 }

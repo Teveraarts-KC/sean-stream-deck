@@ -1,7 +1,7 @@
 {
   "name": "stat-bars",
   "productName": "Stat Bars",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Stat bars overlay for OBS, with a controller to change them live.",
   "private": true,
   "type": "module",
