@@ -226,20 +226,31 @@ body.overlay-mode { background: transparent; overflow: hidden; }
 .sb-fill.to-up { left: 0; right: 0; bottom: 0; }
 .sb-fill.to-down { left: 0; right: 0; top: 0; }
 
-/* Column: plates under each other: name, then the bar, then current / max. */
-.sb-h { width: 580px; padding: 6px 10px; display: flex; align-items: center; gap: 12px; }
-.sb-h .sb-name { width: 160px; flex: none; font-size: 24px; }
-.sb-h .sb-track { flex: 1; height: 26px; border-radius: 7px; }
-.sb-h .sb-val { min-width: 96px; text-align: right; font-size: 24px; }
+/* Column: plates under each other: name, then the bar, then current / max. The name and value columns are as
+   wide as the widest one (measured in BarStack.tsx), so all bars line up. */
+.sb-h { padding: 6px 10px; display: flex; align-items: center; gap: 12px; }
+.sb-h .sb-name { width: var(--name-w, auto); max-width: 320px; flex: none; font-size: 24px; }
+.sb-h .sb-track { width: 340px; flex: none; height: 26px; border-radius: 7px; }
+.sb-h .sb-val { width: var(--val-w, auto); flex: none; margin-left: -4px; text-align: left; font-size: 18px; }
+.sb-h .sb-max { font-size: 15px; }
+.sb-measure { display: inline-block; }
+.sb-h .sb-name > .sb-measure { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
 
-/* Row: narrow plates side by side, vertical bar. */
-.sb-v { width: 124px; padding: 6px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.sb-v .sb-label { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; text-align: center; }
+/* Row: narrow plates side by side, vertical bar. The plate hugs the bar; names wrap to two short lines. */
+.stack.row { gap: 8px; }
+.sb-v { width: 70px; padding: 6px 6px 7px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.sb-v .sb-label { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; text-align: center; }
 .sb-v .sb-name {
-  font-size: 19px; line-height: 1.15; max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+  font-size: 14px; line-height: 1.15; max-width: 100%; white-space: normal; overflow-wrap: break-word;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  /* Always two lines tall, so every bar starts at the same height. */
+  height: calc(2 * 1.15em);
 }
-.sb-v .sb-val { font-size: 22px; }
-.sb-v .sb-track { width: 50px; height: 300px; border-radius: 10px; }
+/* The clamp only works on plain inline text. */
+.sb-v .sb-name > .sb-measure { display: inline; }
+.sb-v .sb-val { font-size: 18px; line-height: 1.1; }
+/* Max on its own line under the current value, so "141 / 160" fits the narrow plate. */
+.sb-v .sb-max { display: block; font-size: 12px; }
+.sb-v .sb-track { width: 56px; height: 300px; border-radius: 8px; }
 /* Bottom corners: label under the bar, at the screen edge. */
-.stack.bottom-left .sb-v, .stack.bottom-right .sb-v { flex-direction: column-reverse; padding: 8px 6px 6px; }
+.stack.bottom-left .sb-v, .stack.bottom-right .sb-v { flex-direction: column-reverse; padding: 7px 6px 6px; }

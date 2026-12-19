@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { fillDirection, type Bar, type Layout } from '../../shared/types';
 
 /** The bar slides to its new value; meanwhile the whole bar dips down and comes back so you see which one changed. */
@@ -27,11 +27,18 @@ function BarView({ bar, layout }: { bar: Bar; layout: Layout }) {
   const pct = `${percent(bar)}%`;
   const fill = vertical ? { height: pct } : { width: pct };
 
-  const name = <span className="sb-name">{bar.name}</span>;
+  // The inner spans are measured by BarStack, so every bar's name and value columns get the widest one's width.
+  const name = (
+    <span className="sb-name">
+      <span className="sb-measure">{bar.name}</span>
+    </span>
+  );
   const value = (
     <span className="sb-val">
-      {bar.current}
-      <span className="sb-max"> / {bar.max}</span>
+      <span className="sb-measure">
+        {bar.current}
+        <span className="sb-max"> / {bar.max}</span>
+      </span>
     </span>
   );
   const track = (
@@ -62,14 +69,37 @@ function BarView({ bar, layout }: { bar: Bar; layout: Layout }) {
 }
 
 /** The visible bars, stacked in the chosen corner. Used by the overlay (and so by the preview, which embeds it). */
+/** Column mode: names (and values) line up, and their column is as wide as the longest one. */
+function useColumnWidths(ref: React.RefObject<HTMLDivElement | null>, deps: unknown[]) {
+  useLayoutEffect(() => {
+    const stack = ref.current;
+    if (!stack) return;
+    const measure = () => {
+      // Back to natural widths first: a fixed column would cap the text inside it and never let it grow.
+      stack.style.removeProperty('--name-w');
+      stack.style.removeProperty('--val-w');
+      // offsetWidth is layout size, so the stage's scale() doesn't skew it.
+      const widest = (sel: string) => Math.max(0, ...[...stack.querySelectorAll<HTMLElement>(sel)].map((el) => el.offsetWidth));
+      stack.style.setProperty('--name-w', `${Math.ceil(widest('.sb-name > .sb-measure'))}px`);
+      stack.style.setProperty('--val-w', `${Math.ceil(widest('.sb-val > .sb-measure'))}px`);
+    };
+    measure();
+    // Measure again once the web font is in, in case it arrived after the first layout.
+    void document.fonts?.ready.then(measure);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+}
+
+/** The visible bars, stacked in the chosen corner. Used by the overlay (and so by the preview, which embeds it). */
 export default function BarStack({ bars, layout, hidden }: { bars: Bar[]; layout: Layout; hidden: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const visible = bars.filter((b) => b.visible);
+  useColumnWidths(ref, [visible.map((b) => `${b.name}|${b.current}|${b.max}`).join('\n'), layout.stack, layout.corner, layout.reverseFill]);
   return (
-    <div className={`stack ${layout.stack} ${layout.corner} ${hidden ? 'hidden' : ''}`}>
-      {bars
-        .filter((b) => b.visible)
-        .map((b) => (
-          <BarView key={b.id} bar={b} layout={layout} />
-        ))}
+    <div ref={ref} className={`stack ${layout.stack} ${layout.corner} ${hidden ? 'hidden' : ''}`}>
+      {visible.map((b) => (
+        <BarView key={b.id} bar={b} layout={layout} />
+      ))}
     </div>
   );
 }
