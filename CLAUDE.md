@@ -1,0 +1,40 @@
+# Stat Bars
+
+Windows desktop app (Electron) for Sean, the DM: an OBS overlay of stat bars (name, current / max, a hex
+colour each) plus a controller to change them live. Sibling of `../stream-studio` (Myra's app); copied and
+trimmed, don't couple the two. GitHub: `Teveraarts-KC/sean-stream-deck`.
+
+## Layout
+
+- `src/server/` — Express 5 + `ws`, inside Electron's main process on `127.0.0.1:4546` (Stream Studio uses
+  4545, so both can run on one PC). `stateStore.ts` holds bars + layout and writes `state.json`; `app.ts` has
+  the routes and the socket. Tests: `app.test.ts`.
+- `src/web/` — React UI (Vite). `/` the controller, `/overlay` the OBS overlay (1920×1080 stage, scaled to fit).
+  The controller's preview is the real overlay in an iframe. `components/BarStack.tsx` draws the bars.
+- `src/electron/` — `main.ts` (single instance, server, window), `updater.ts` + `preload.ts` (update button).
+- `src/shared/types.ts` — types, limits, `fillDirection()`.
+
+## Behaviour
+
+- Corner: one of the four. Stacking: **row** = bars side by side, filling vertically; **column** = bars under
+  each other, filling horizontally.
+- Bars fill away from their corner's screen edge (bottom corners up, top corners down, left corners right,
+  right corners left). "Reverse fill" flips that. Names/labels sit on the screen-edge side too.
+- A changed value slides the fill, and that bar alone dips ~14px and comes back (no floating −N/+N: the owner
+  asked for that explicitly).
+- Per bar: show/hide, move up/down, remove (inline confirm). Lowering max pulls current down. Max 16 bars.
+
+## Rules
+
+- No native modules, no AI/API, nothing hosted: everything runs on his PC, server binds to 127.0.0.1 only.
+- Real data lives on his PC (`%APPDATA%/Stat Bars/data`). Local runs: `npm run dev` (uses `./data`,
+  gitignored) or `STAT_BARS_DATA=<tmp> STAT_BARS_WEB=$PWD/dist/web PORT=4599 npx tsx src/server/dev.ts`
+  after `npm run build`.
+
+## Commands
+
+- `npm run dev` — API on :4546 + Vite on :5174. `npm test` · `npm run typecheck` · `npm start` (Electron).
+- `npm run icon` — regenerates `build/icon.png`.
+- **Release**: bump `version` in package.json, commit, `git tag vX.Y.Z && git push && git push --tags`.
+  `.github/workflows/release.yml` builds the NSIS installer on Windows and publishes one GitHub release; the
+  app's update button picks it up. The tag must match the version.

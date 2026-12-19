@@ -1,0 +1,84 @@
+{
+  "name": "stat-bars",
+  "productName": "Stat Bars",
+  "version": "0.1.0",
+  "description": "Stat bars overlay for OBS, with a controller to change them live.",
+  "private": true,
+  "type": "module",
+  "main": "dist/electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k -n server,web \"tsx watch src/server/dev.ts\" \"vite\"",
+    "build": "vite build && node scripts/build-electron.mjs",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test src/server/*.test.ts",
+    "icon": "node scripts/make-icon.mjs",
+    "dist:mac": "npm run build && electron-builder --mac --dir --publish never",
+    "dist:win:zip": "npm run build && docker run --rm --platform linux/amd64 -v \"$PWD\":/project -v stat-bars-electron-cache:/root/.cache/electron -v stat-bars-builder-cache:/root/.cache/electron-builder -w /project electronuserland/builder:wine /bin/bash -c \"npx --no-install electron-builder --win zip --x64 --publish never\"",
+    "dist:win:ci": "electron-builder --win --x64 --publish always"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "esbuild": "^0.28.2",
+    "express": "^5.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "ws": "^8.23.2"
+  },
+  "build": {
+    "appId": "nl.thijseveraarts.statbars",
+    "productName": "Stat Bars",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "verifyUpdateCodeSignature": false
+    },
+    "mac": {
+      "target": "dir",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Stat Bars",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Stat-Bars-Setup-${version}.${ext}"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Teveraarts-KC",
+      "repo": "sean-stream-deck",
+      "releaseType": "draft"
+    }
+  }
+}
