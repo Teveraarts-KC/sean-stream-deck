@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CORNERS, fillDirection, MAX_BARS, MAX_VALUE, NAME_MAX, type Bar, type BarsState, type Corner, type Layout } from '../../shared/types';
+import { CORNERS, fillDirection, MAX_BARS, MAX_SEGMENTS, MAX_VALUE, NAME_MAX, type Bar, type BarsState, type Corner, type Layout } from '../../shared/types';
 import { api } from '../api';
 import ColorPicker from '../components/ColorPicker';
 import UpdateButton from '../components/UpdateButton';
@@ -110,6 +110,7 @@ function BarCard({
   const swatch = color ?? bar.color;
   const pct = bar.max > 0 ? (bar.current / bar.max) * 100 : 0;
   const change = (delta: number) => api.changeValue(bar.id, delta).catch(onError);
+  const edit = (patch: Parameters<typeof api.editBar>[1]) => api.editBar(bar.id, patch).catch(onError);
   const number = (raw: string) => {
     const n = Number(raw.trim());
     return raw.trim() !== '' && Number.isFinite(n) ? n : null;
@@ -209,6 +210,32 @@ function BarCard({
       <div className="mini-track" aria-hidden="true">
         <div className="mini-fill" style={{ width: `${pct}%` }} />
       </div>
+
+      <div className="bar-options">
+        <div className="opt">
+          <span className="label">Segments</span>
+          <button type="button" className="icon-btn" disabled={bar.segments <= 1} onClick={() => edit({ segments: bar.segments - 1 })} aria-label={`Fewer segments for ${bar.name}`}>
+            −
+          </button>
+          <CommitInput
+            type="number"
+            className="num small"
+            label={`Segments of ${bar.name}`}
+            value={bar.segments}
+            onCommit={(raw) => {
+              const n = number(raw);
+              if (n !== null) edit({ segments: n });
+            }}
+          />
+          <button type="button" className="icon-btn" disabled={bar.segments >= MAX_SEGMENTS} onClick={() => edit({ segments: bar.segments + 1 })} aria-label={`More segments for ${bar.name}`}>
+            +
+          </button>
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={bar.showValues} onChange={(e) => edit({ showValues: e.target.checked })} />
+          <span>Show current / max</span>
+        </label>
+      </div>
     </li>
   );
 }
@@ -271,6 +298,20 @@ function LayoutPanel({ state, onError }: { state: BarsState; onError: (err: unkn
               <small>under each other, fill left/right</small>
             </span>
           </button>
+        </div>
+      </div>
+
+      <div className="field">
+        <div className="label">Frame</div>
+        <div className="seg" role="radiogroup" aria-label="Frame">
+          {(['gold', 'silver'] as const).map((f) => (
+            <button key={f} type="button" role="radio" aria-checked={layout.frame === f} className={`seg-btn ${layout.frame === f ? 'on' : ''}`} onClick={() => set({ frame: f })}>
+              <span className={`metal ${f}`} aria-hidden="true" />
+              <span>
+                <b>{f === 'gold' ? 'Gold' : 'Silver'}</b>
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -374,7 +415,9 @@ export default function ControllerPage() {
               {bars.length} of {MAX_BARS}
             </span>
           </div>
-          {state && bars.length === 0 && <p className="empty">No bars yet. Add one, then give it a name, a max and a colour.</p>}
+          {state && bars.length === 0 && (
+            <p className="empty">No bars yet. Add one, set it up, then click Hidden to put it on the stream.</p>
+          )}
           <ul className="bar-list">
             {bars.map((b, i) => (
               <BarCard key={b.id} bar={b} index={i} count={bars.length} onMove={move} onError={onError} autoFocus={b.id === newId} />

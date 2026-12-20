@@ -27,7 +27,14 @@ trimmed, don't couple the two. GitHub: `Teveraarts-KC/sean-stream-deck`.
   RGB and can't be told otherwise, so it's only behind "More colours…".
 - The header's Update button only appears when there is a new version; the Version card (app window only)
   shows the version and has "Check for updates".
-- Per bar: show/hide, move up/down, remove (inline confirm). Lowering max pulls current down. Max 16 bars.
+- Look (Sean's mock-up): no box behind the bars. Each bar is a metal frame shaped like a long hexagon (pointed
+  ends, `clip-path`), gold or silver (one setting for all bars), with textured metal, flat fill colour and dark
+  navy stone inside. Thin metal pins divide the segments and poke out past the frame with small points; the
+  middle pin (even segment counts) has bigger peaks. Textures are inline SVG noise blended with `overlay`
+  (filters in sRGB, or the colours come out too light).
+- Per bar: fill colour, segments (1–20, default 4), show/hide "current / max", show/hide on stream (new bars
+  start hidden so they can be set up first), move up/down, remove (inline confirm). Lowering max pulls
+  current down. Max 16 bars.
 
 ## Rules
 

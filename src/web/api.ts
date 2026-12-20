@@ -18,7 +18,7 @@ const bar = (id: string) => `/api/bars/${encodeURIComponent(id)}`;
 export const api = {
   state: () => request<BarsState>('GET', '/api/state'),
   addBar: (b: Pick<Bar, 'name' | 'max' | 'color'>) => request<Bar>('POST', '/api/bars', b),
-  editBar: (id: string, patch: Partial<Pick<Bar, 'name' | 'max' | 'color' | 'visible'>>) => request<Bar>('PUT', bar(id), patch),
+  editBar: (id: string, patch: Partial<Pick<Bar, 'name' | 'max' | 'color' | 'visible' | 'showValues' | 'segments'>>) => request<Bar>('PUT', bar(id), patch),
   changeValue: (id: string, delta: number) => request<Bar>('POST', `${bar(id)}/value`, { delta }),
   setValue: (id: string, current: number) => request<Bar>('POST', `${bar(id)}/value`, { current }),
   removeBar: (id: string) => request<void>('DELETE', bar(id)),

@@ -35,8 +35,8 @@ export function createBarsServer({ dataDir, webDir }: ServerOptions) {
   });
 
   api.put('/bars/:id', (req, res) => {
-    const { name, max, color, visible } = req.body ?? {};
-    res.json(state.editBar(String(req.params.id), { name, max, color, visible }));
+    const { name, max, color, visible, showValues, segments } = req.body ?? {};
+    res.json(state.editBar(String(req.params.id), { name, max, color, visible, showValues, segments }));
   });
 
   api.post('/bars/:id/value', (req, res) => {

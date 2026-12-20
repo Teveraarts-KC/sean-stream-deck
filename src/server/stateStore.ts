@@ -3,6 +3,8 @@ import path from 'node:path';
 import {
   CORNERS,
   DEFAULT_LAYOUT,
+  DEFAULT_SEGMENTS,
+  MAX_SEGMENTS,
   MAX_BARS,
   MAX_VALUE,
   NAME_MAX,
@@ -47,11 +49,14 @@ function cleanBar(raw: Partial<Bar> | null | undefined): Bar | null {
     current: int(raw?.current, 0, max) ?? max,
     color,
     visible: raw?.visible !== false,
+    showValues: raw?.showValues !== false,
+    segments: int(raw?.segments, 1, MAX_SEGMENTS) ?? DEFAULT_SEGMENTS,
   };
 }
 
 function cleanLayout(raw: Partial<Layout> | null | undefined, base: Layout): Layout {
   return {
+    frame: raw?.frame === 'gold' || raw?.frame === 'silver' ? raw.frame : base.frame,
     corner: CORNERS.includes(raw?.corner as Layout['corner']) ? (raw!.corner as Layout['corner']) : base.corner,
     stack: raw?.stack === 'row' || raw?.stack === 'column' ? raw.stack : base.stack,
     reverseFill: typeof raw?.reverseFill === 'boolean' ? raw.reverseFill : base.reverseFill,
@@ -86,7 +91,7 @@ export class StateStore {
 
   addBar(raw: Partial<Bar>): Bar {
     if (this.state.bars.length >= MAX_BARS) throw new InputError(`At most ${MAX_BARS} bars`);
-    const bar = validMax(raw.max) && cleanName(raw.name) ? cleanBar({ ...raw, id: undefined }) : null;
+    const bar = validMax(raw.max) && cleanName(raw.name) ? cleanBar({ ...raw, id: undefined, visible: raw.visible === true }) : null;
     if (!bar) throw new InputError('A bar needs a name, a max of at least 1 and a #rrggbb colour');
     this.state.bars = [...this.state.bars, bar];
     this.changed();
@@ -114,6 +119,12 @@ export class StateStore {
       next.color = color;
     }
     if (raw.visible !== undefined) next.visible = raw.visible === true;
+    if (raw.showValues !== undefined) next.showValues = raw.showValues === true;
+    if (raw.segments !== undefined) {
+      const segments = int(raw.segments, 1, MAX_SEGMENTS);
+      if (segments === null) throw new InputError('Segments must be a number');
+      next.segments = segments;
+    }
     this.replace(next);
     return { ...next };
   }

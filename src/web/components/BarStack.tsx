@@ -41,9 +41,25 @@ function BarView({ bar, layout }: { bar: Bar; layout: Layout }) {
       </span>
     </span>
   );
+  // Sean's mock-up: a metal frame shaped like a long hexagon (pointed ends), stone inside, and thin metal pins
+  // between the segments that stick out past the frame. The middle pin (even segment counts) has pointed tips.
+  const along = vertical ? 'top' : 'left';
+  const pins = Array.from({ length: Math.max(0, bar.segments - 1) }, (_, i) => (i + 1) / bar.segments);
+  const middle = (at: number) => Math.abs(at - 0.5) < 1e-9;
   const track = (
     <div className="sb-track">
-      <div className={`sb-fill to-${dir}`} style={fill} />
+      <div className="fb-frame">
+        <div className="fb-inner">
+          <div className={`sb-fill to-${dir}`} style={fill} />
+        </div>
+      </div>
+      {pins.map((at) => (
+        <span
+          key={at}
+          className={`fb-pin ${middle(at) ? 'mid' : ''}`}
+          style={{ [along]: `calc(var(--tip) + (100% - 2 * var(--tip)) * ${at})` }}
+        />
+      ))}
     </div>
   );
 
@@ -53,7 +69,8 @@ function BarView({ bar, layout }: { bar: Bar; layout: Layout }) {
         <>
           <div className="sb-label">
             {name}
-            {value}
+            {/* Hidden numbers keep their space here, so this bar stays in line with the others. */}
+            {bar.showValues ? value : <span className="sb-val-space">{value}</span>}
           </div>
           {track}
         </>
@@ -61,7 +78,7 @@ function BarView({ bar, layout }: { bar: Bar; layout: Layout }) {
         <>
           {name}
           {track}
-          {value}
+          {bar.showValues && value}
         </>
       )}
     </div>
@@ -94,9 +111,9 @@ function useColumnWidths(ref: React.RefObject<HTMLDivElement | null>, deps: unkn
 export default function BarStack({ bars, layout, hidden }: { bars: Bar[]; layout: Layout; hidden: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const visible = bars.filter((b) => b.visible);
-  useColumnWidths(ref, [visible.map((b) => `${b.name}|${b.current}|${b.max}`).join('\n'), layout.stack, layout.corner, layout.reverseFill]);
+  useColumnWidths(ref, [visible.map((b) => `${b.name}|${b.current}|${b.max}`).join('\n'), layout.stack, layout.corner, layout.reverseFill, visible.map((b) => b.showValues).join()]);
   return (
-    <div ref={ref} className={`stack ${layout.stack} ${layout.corner} ${hidden ? 'hidden' : ''}`}>
+    <div ref={ref} className={`stack ${layout.stack} ${layout.corner} frame-${layout.frame} ${hidden ? 'hidden' : ''}`}>
       {visible.map((b) => (
         <BarView key={b.id} bar={b} layout={layout} />
       ))}

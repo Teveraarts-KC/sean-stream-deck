@@ -43,21 +43,23 @@ describe('stat bars server', () => {
     const { body } = await ctx.json('GET', '/api/state');
     const s = body as BarsState;
     assert.deepEqual(s.bars, []);
-    assert.deepEqual(s.layout, { corner: 'top-left', stack: 'column', reverseFill: false });
+    assert.deepEqual(s.layout, { corner: 'top-left', frame: 'gold', stack: 'column', reverseFill: false });
     assert.equal(s.overlayHidden, false);
   });
 
   let goblin: Bar;
   let ogre: Bar;
 
-  it('adds bars, starting full unless current is given', async () => {
+  it('adds bars hidden, full, with numbers and 4 segments unless told otherwise', async () => {
     const a = await ctx.json('POST', '/api/bars', { name: '  Goblin   boss ', max: 30, color: '#E2574C' });
     assert.equal(a.status, 201);
     goblin = a.body;
     assert.equal(goblin.name, 'Goblin boss');
     assert.equal(goblin.current, 30);
     assert.equal(goblin.color, '#e2574c');
-    assert.equal(goblin.visible, true);
+    assert.equal(goblin.visible, false);
+    assert.equal(goblin.showValues, true);
+    assert.equal(goblin.segments, 4);
 
     const b = await ctx.json('POST', '/api/bars', { name: 'Ogre', max: 60, current: 12, color: '#3366ff' });
     ogre = b.body;
@@ -79,8 +81,14 @@ describe('stat bars server', () => {
   });
 
   it('edits name, max, colour and visibility; a lower max pulls current down', async () => {
-    const { body } = await ctx.json('PUT', `/api/bars/${goblin.id}`, { max: 10, color: '#00ff00', visible: false, name: 'Boss' });
-    assert.deepEqual({ ...body, id: undefined }, { id: undefined, name: 'Boss', max: 10, current: 10, color: '#00ff00', visible: false });
+    const { body } = await ctx.json('PUT', `/api/bars/${goblin.id}`, {
+      max: 10, color: '#00ff00', visible: true, name: 'Boss', showValues: false, segments: 99,
+    });
+    assert.deepEqual(
+      { ...body, id: undefined },
+      { id: undefined, name: 'Boss', max: 10, current: 10, color: '#00ff00', visible: true, showValues: false, segments: 20 },
+    );
+    assert.equal((await ctx.json('PUT', `/api/bars/${goblin.id}`, { segments: 'many' })).status, 400);
     assert.equal((await ctx.json('PUT', `/api/bars/${goblin.id}`, { color: 'nope' })).status, 400);
   });
 
@@ -94,10 +102,10 @@ describe('stat bars server', () => {
   });
 
   it('sets the layout, ignoring unknown values', async () => {
-    const { body } = await ctx.json('PUT', '/api/layout', { corner: 'bottom-right', stack: 'row', reverseFill: true });
-    assert.deepEqual(body, { corner: 'bottom-right', stack: 'row', reverseFill: true });
-    const again = await ctx.json('PUT', '/api/layout', { corner: 'middle', stack: 'diagonal' });
-    assert.deepEqual(again.body, { corner: 'bottom-right', stack: 'row', reverseFill: true });
+    const { body } = await ctx.json('PUT', '/api/layout', { corner: 'bottom-right', stack: 'row', reverseFill: true, frame: 'silver' });
+    assert.deepEqual(body, { corner: 'bottom-right', frame: 'silver', stack: 'row', reverseFill: true });
+    const again = await ctx.json('PUT', '/api/layout', { corner: 'middle', stack: 'diagonal', frame: 'wood' });
+    assert.deepEqual(again.body, { corner: 'bottom-right', frame: 'silver', stack: 'row', reverseFill: true });
   });
 
   it('pushes every change over the socket', async () => {

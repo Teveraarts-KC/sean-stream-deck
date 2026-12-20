@@ -132,6 +132,13 @@ h2 { font-size: 15px; margin: 0; text-transform: uppercase; letter-spacing: 1.2p
 .slash { color: var(--muted); font-size: 18px; }
 .mini-track { height: 6px; border-radius: 3px; background: var(--bg); overflow: hidden; }
 .mini-fill { height: 100%; background: var(--bar); transition: width 300ms ease; }
+.bar-options { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.opt { display: flex; align-items: center; gap: 4px; }
+.opt .label { margin-right: 6px; }
+.num.small { width: 52px; height: 32px; font-size: 15px; font-weight: 600; color: var(--text); }
+.metal { width: 26px; height: 18px; border-radius: 4px; flex: none; }
+.metal.gold { background: linear-gradient(#fbe7a6, #c99a24 40%, #6b4c0c 60%, #c99a24 85%, #fbe7a6); }
+.metal.silver { background: linear-gradient(#f4f6f9, #a9b0bb 40%, #555c68 60%, #a9b0bb 85%, #f4f6f9); }
 .add { width: 100%; border-style: dashed; min-height: 46px; }
 
 /* ── Layout panel ───────────────────────────────────── */
@@ -203,54 +210,118 @@ body.overlay-mode { background: transparent; overflow: hidden; }
 .stack.row { flex-direction: row; align-items: flex-start; }
 .stack.row.bottom-left, .stack.row.bottom-right { align-items: flex-end; }
 
+/* Frame metal: one for all bars. Light and dark tones, textured with noise (see --metal-noise). */
+.stack.frame-gold { --m-light: #d2ad45; --m-base: #9a7615; --m-dark: #5a420a; }
+.stack.frame-silver { --m-light: #e4e6e9; --m-base: #a7acb4; --m-dark: #6c727b; }
+
+/* Grey noise tiles, blended with "overlay" so they only add texture to the colour underneath. */
+.stack {
+  --metal-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='0.22 0.6' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0.9 0 0 0 0.05  0.9 0 0 0 0.05  0.9 0 0 0 0.05  0 0 0 0 1'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  --stone-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='0.035' numOctaves='2' seed='9' stitchTiles='stitch'/><feComponentTransfer><feFuncR type='discrete' tableValues='0.25 0.45 0.3 0.55 0.35 0.5 0.28'/><feFuncG type='discrete' tableValues='0.25 0.45 0.3 0.55 0.35 0.5 0.28'/><feFuncB type='discrete' tableValues='0.25 0.45 0.3 0.55 0.35 0.5 0.28'/></feComponentTransfer><feGaussianBlur stdDeviation='1.2'/><feColorMatrix values='1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  --fine-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0.3 0 0 0 0.35  0.3 0 0 0 0.35  0.3 0 0 0 0.35  0 0 0 0 1'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* No box behind the bars: just the framed bar and its text, with a shadow so it reads over any camera. */
 .sb {
-  color: #fff; background: rgba(34, 40, 52, 0.55); border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  color: #fff;
   font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.7);
 }
 .sb-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-val { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sb-max { font-weight: 500; opacity: 0.7; }
+.sb-max { font-weight: 500; opacity: 0.8; }
+.sb-measure { display: inline-block; }
+
+/* ── The framed bar ──
+   --tip: how far each pointed end sticks out; --rim: frame thickness. */
 .sb-track {
-  position: relative; overflow: hidden; background: rgba(70, 78, 94, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  --tip: 14px; --rim: 4px;
+  position: relative; flex: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+.fb-frame {
+  position: absolute; inset: 0;
+  background-image: var(--metal-noise), linear-gradient(var(--m-light), var(--m-base) 50%, var(--m-dark));
+  background-blend-mode: overlay, normal;
+}
+.fb-inner {
+  position: absolute; overflow: hidden;
+  background-color: #252b3a;
+  background-image: var(--stone-noise);
+  background-blend-mode: overlay;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 6px rgba(0, 0, 0, 0.5);
 }
 .sb-fill {
-  position: absolute; background: linear-gradient(rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 60%), var(--bar);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--bar) 60%, transparent);
+  position: absolute;
+  background-color: var(--bar);
+  background-image: var(--fine-noise);
+  background-blend-mode: overlay;
   transition: width 650ms cubic-bezier(0.22, 1, 0.36, 1), height 650ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.sb-fill.to-right { left: 0; top: 0; bottom: 0; }
-.sb-fill.to-left { right: 0; top: 0; bottom: 0; }
-.sb-fill.to-up { left: 0; right: 0; bottom: 0; }
-.sb-fill.to-down { left: 0; right: 0; top: 0; }
+.sb-fill.to-right { left: 0; top: 0; bottom: 0; box-shadow: 1px 0 2px rgba(0, 0, 0, 0.5); }
+.sb-fill.to-left { right: 0; top: 0; bottom: 0; box-shadow: -1px 0 2px rgba(0, 0, 0, 0.5); }
+.sb-fill.to-up { left: 0; right: 0; bottom: 0; box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.5); }
+.sb-fill.to-down { left: 0; right: 0; top: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+/* Pins between segments: thin light-metal rods a little longer than the bar is thick. */
+.fb-pin { position: absolute; z-index: 1; }
 
-/* Column: plates under each other: name, then the bar, then current / max. The name and value columns are as
-   wide as the widest one (measured in BarStack.tsx), so all bars line up. */
-.sb-h { padding: 6px 10px; display: flex; align-items: center; gap: 12px; }
+/* Horizontal (column mode): pointed ends left and right. */
+.sb-h .sb-track { width: 360px; height: 28px; }
+.sb-h .fb-frame {
+  clip-path: polygon(0 50%, var(--tip) 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, var(--tip) 100%);
+}
+.sb-h .fb-inner { top: var(--rim); bottom: var(--rim); left: var(--tip); right: var(--tip); }
+.sb-h .fb-pin {
+  top: -6px; bottom: -6px; width: 9px; margin-left: -4.5px;
+  background: linear-gradient(90deg, var(--m-dark), var(--m-light) 45%, var(--m-base));
+  /* Small point on top and bottom, a thin rod in between. */
+  clip-path: polygon(50% 0, 100% 6px, 67% 6px, 67% calc(100% - 6px), 100% calc(100% - 6px), 50% 100%, 0 calc(100% - 6px), 33% calc(100% - 6px), 33% 6px, 0 6px);
+}
+.sb-h .fb-pin.mid {
+  top: -9px; bottom: -9px; width: 14px; margin-left: -7px;
+  background: linear-gradient(90deg, var(--m-dark), var(--m-light) 45%, var(--m-base));
+  clip-path: polygon(50% 0, 100% 9px, 61% 9px, 61% calc(100% - 9px), 100% calc(100% - 9px), 50% 100%, 0 calc(100% - 9px), 39% calc(100% - 9px), 39% 9px, 0 9px);
+}
+
+/* Vertical (row mode): pointed ends top and bottom. */
+.sb-v .sb-track { width: 28px; height: 300px; }
+.sb-v .fb-frame {
+  background-image: var(--metal-noise), linear-gradient(90deg, var(--m-light), var(--m-base) 50%, var(--m-dark));
+  clip-path: polygon(50% 0, 100% var(--tip), 100% calc(100% - var(--tip)), 50% 100%, 0 calc(100% - var(--tip)), 0 var(--tip));
+}
+.sb-v .fb-inner { left: var(--rim); right: var(--rim); top: var(--tip); bottom: var(--tip); }
+.sb-v .fb-pin {
+  left: -6px; right: -6px; height: 9px; margin-top: -4.5px;
+  background: linear-gradient(var(--m-dark), var(--m-light) 45%, var(--m-base));
+  clip-path: polygon(0 50%, 6px 0, 6px 33%, calc(100% - 6px) 33%, calc(100% - 6px) 0, 100% 50%, calc(100% - 6px) 100%, calc(100% - 6px) 67%, 6px 67%, 6px 100%);
+}
+.sb-v .fb-pin.mid {
+  left: -9px; right: -9px; height: 14px; margin-top: -7px;
+  background: linear-gradient(var(--m-dark), var(--m-light) 45%, var(--m-base));
+  clip-path: polygon(0 50%, 9px 0, 9px 39%, calc(100% - 9px) 39%, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, calc(100% - 9px) 61%, 9px 61%, 9px 100%);
+}
+
+/* Column: one line per bar: name, the bar, then current / max. Name and value columns are as wide as the
+   widest one (measured in BarStack.tsx), so all bars line up. */
+.stack.column { gap: 22px; }
+.sb-h { display: flex; align-items: center; gap: 10px; }
 .sb-h .sb-name { width: var(--name-w, auto); max-width: 320px; flex: none; font-size: 24px; }
-.sb-h .sb-track { width: 340px; flex: none; height: 26px; border-radius: 7px; }
-.sb-h .sb-val { width: var(--val-w, auto); flex: none; margin-left: -4px; text-align: left; font-size: 18px; }
-.sb-h .sb-max { font-size: 15px; }
-.sb-measure { display: inline-block; }
 .sb-h .sb-name > .sb-measure { max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.sb-h .sb-val { width: var(--val-w, auto); flex: none; text-align: left; font-size: 18px; }
+.sb-h .sb-max { font-size: 15px; }
 
-/* Row: narrow plates side by side, vertical bar. The plate hugs the bar; names wrap to two short lines. */
-.stack.row { gap: 8px; }
-.sb-v { width: 70px; padding: 6px 6px 7px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+/* Row: bars side by side; names wrap to two short lines (fixed height so the bars line up). */
+.stack.row { gap: 24px; }
+.sb-v { width: 70px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .sb-v .sb-label { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; text-align: center; }
 .sb-v .sb-name {
   font-size: 14px; line-height: 1.15; max-width: 100%; white-space: normal; overflow-wrap: break-word;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-  /* Always two lines tall, so every bar starts at the same height. */
   height: calc(2 * 1.15em);
 }
 /* The clamp only works on plain inline text. */
 .sb-v .sb-name > .sb-measure { display: inline; }
 .sb-v .sb-val { font-size: 18px; line-height: 1.1; }
-/* Max on its own line under the current value, so "141 / 160" fits the narrow plate. */
 .sb-v .sb-max { display: block; font-size: 12px; }
-.sb-v .sb-track { width: 56px; height: 300px; border-radius: 8px; }
+.sb-val-space { visibility: hidden; }
 /* Bottom corners: label under the bar, at the screen edge. */
-.stack.bottom-left .sb-v, .stack.bottom-right .sb-v { flex-direction: column-reverse; padding: 7px 6px 6px; }
+.stack.bottom-left .sb-v, .stack.bottom-right .sb-v { flex-direction: column-reverse; }
